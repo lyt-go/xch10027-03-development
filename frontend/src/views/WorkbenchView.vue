@@ -72,6 +72,8 @@
         </article>
       </div>
     </div>
+    <!-- 图层覆盖核验面板：底栖调查深度段验收 -->
+    <CoveragePanel v-if="meta.key === 'habitat_map'" :layers="rows" />
     <div class="stat-row">
       <article v-for="item in stats" :key="item.label" class="stat-card">
         <span class="stat-label">{{ item.label }}</span>
@@ -94,6 +96,7 @@
       <thead>
         <tr>
           <th v-for="column in meta.fields" :key="column">{{ column }}</th>
+          <th v-if="meta.key === 'habitat_map'">覆盖核验</th>
           <th>当前状态</th>
           <th>跨模块链接</th>
           <th>可执行动作</th>
@@ -102,6 +105,12 @@
       <tbody>
         <tr v-for="row in rows" :key="String(row.id)" :data-testid="`row-${row.id}`" :data-status="String(row.status)">
           <td v-for="column in meta.fields" :key="column">{{ row[column] ?? '—' }}</td>
+          <td v-if="meta.key === 'habitat_map'">
+            <span class="coverage-tag" :class="row._coverage_status === '连续覆盖已证实' ? 'covered' : 'gapped'">
+              {{ row._coverage_status || '—' }}
+            </span>
+            <div class="coverage-detail">{{ row._coverage_detail }}</div>
+          </td>
           <td>{{ row.status }}</td>
           <td class="cross-links-cell"><span class="cross-link-tag" v-for="(link, lk) in extractCrossLinks(row)" :key="String(lk)">{{ link }}</span></td>
           <td class="row-actions">
@@ -118,7 +127,7 @@
           </td>
         </tr>
         <tr v-if="!rows.length">
-          <td :colspan="meta.fields.length + 3" class="empty-state">
+          <td :colspan="meta.fields.length + 3 + (meta.key === 'habitat_map' ? 1 : 0)" class="empty-state">
             暂无{{ meta.name }}数据，可先登记{{ meta.entity }}
           </td>
         </tr>
@@ -148,6 +157,7 @@
 </template>
 
 <script setup lang="ts">
+import CoveragePanel from './CoveragePanel.vue'
 import { useWorkbench } from '@/composables/useWorkbench'
 
 const props = defineProps<{ moduleKey: string }>()
@@ -174,6 +184,7 @@ const {
   openCreate,
   submitCreate,
   runAction,
+  reload,
 } = useWorkbench(props.moduleKey)
 </script>
 
@@ -315,5 +326,28 @@ const {
 .cross-links-cell .cross-link-tag {
   display: block;
   margin: 1px 0;
+}
+.coverage-tag {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.coverage-tag.covered {
+  background: #e8f8f0;
+  color: #1e8449;
+  border: 1px solid #2ecc71;
+}
+.coverage-tag.gapped {
+  background: #fef5e7;
+  color: #b9770e;
+  border: 1px solid #f39c12;
+}
+.coverage-detail {
+  font-size: 10px;
+  color: #7f8c8d;
+  margin-top: 3px;
+  max-width: 200px;
 }
 </style>

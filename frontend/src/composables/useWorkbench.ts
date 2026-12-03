@@ -29,18 +29,18 @@ export function useWorkbench(moduleKey: string) {
 
   const stats = computed(() => [
     { label: meta.metrics[0], value: total.value },
-    { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
+    { label: meta.metrics[1], value: rows.value.filter((row: EntryRow) => row.status === meta.statuses[1]).length },
     {
       label: meta.metrics[2],
-      value: rows.value.filter((row) => row.status === (meta.statuses.includes('已确认') ? '已确认' : meta.statuses[meta.statuses.length - 1])).length,
+      value: rows.value.filter((row: EntryRow) => row.status === (meta.statuses.includes('已确认') ? '已确认' : meta.statuses[meta.statuses.length - 1])).length,
     },
   ])
 
   const stationChains = computed(() => {
     if (meta.key !== 'station_register' || !rows.value.length) return []
-    const qualityCount = rows.value.reduce((sum, r) => sum + (Number(r._link_quality) || 0), 0)
-    const nutrientCount = rows.value.reduce((sum, r) => sum + (Number(r._link_nutrient) || 0), 0)
-    const redtideCount = rows.value.reduce((sum, r) => sum + (Number(r._link_redtide) || 0), 0)
+    const qualityCount = rows.value.reduce((sum: number, r: EntryRow) => sum + (Number(r._link_quality) || 0), 0)
+    const nutrientCount = rows.value.reduce((sum: number, r: EntryRow) => sum + (Number(r._link_nutrient) || 0), 0)
+    const redtideCount = rows.value.reduce((sum: number, r: EntryRow) => sum + (Number(r._link_redtide) || 0), 0)
     return [
       { label: '水质监测', value: qualityCount + '条', detail: '站点→水质→营养盐→赤潮' },
       { label: '营养盐监测', value: nutrientCount + '条', detail: '营养盐富集化分析' },
@@ -50,9 +50,9 @@ export function useWorkbench(moduleKey: string) {
   })
 
   const statusSummary = computed(() =>
-    meta.statuses.map((status) => ({
+    meta.statuses.map((status: string) => ({
       status,
-      count: rows.value.filter((row) => String(row.status) === status).length,
+      count: rows.value.filter((row: EntryRow) => String(row.status) === status).length,
     })),
   )
 
@@ -83,7 +83,7 @@ export function useWorkbench(moduleKey: string) {
   }
 
   function openCreate() {
-    createValues.value = Object.fromEntries(meta.fields.map((field) => [field, '']))
+    createValues.value = Object.fromEntries(meta.fields.map((field: string) => [field, '']))
     errorMessage.value = ''
     showCreate.value = true
   }

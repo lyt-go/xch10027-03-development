@@ -110,3 +110,110 @@ export async function loadHabitatOverview(): Promise<any> {
   if (!response.ok) throw new Error('栖息地数据读取失败')
   return await response.json()
 }
+
+// ── 图层覆盖核验（底栖调查深度段验收） ──
+
+/** 图层深度段覆盖报告：连续覆盖、真实缺口、邻站材料、范围冲突 */
+export async function loadCoverageReport(layerId: number): Promise<any> {
+  const response = await request(`/api/coverage/layers/${layerId}/report`)
+  if (!response.ok) throw new Error('覆盖核验报告读取失败')
+  return await response.json()
+}
+
+/** 发布前核对：原完整边界可否发布、现有签条、下一笔复测的站和深度 */
+export async function loadPublicationReadiness(layerId: number): Promise<any> {
+  const response = await request(`/api/coverage/layers/${layerId}/readiness`)
+  if (!response.ok) throw new Error('发布核对读取失败')
+  return await response.json()
+}
+
+/** 未解除的深度段范围冲突（待核定的邻层边界更正） */
+export async function loadBoundaryConflicts(layerId: number): Promise<any> {
+  const response = await request(`/api/coverage/layers/${layerId}/conflicts`)
+  if (!response.ok) throw new Error('范围冲突读取失败')
+  return await response.json()
+}
+
+/** 审核员凭本站底栖调查深度段签收图层覆盖凭据 */
+export async function signCoverageCredential(
+  payload: { layer_id: number; benthos_id: number; depth: string; reviewer: string; remark?: string },
+): Promise<ActionResult> {
+  const response = await request('/api/coverage/credentials', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  return await response.json()
+}
+
+/** 复原已签收凭据当时的深度区间与勘验记录快照 */
+export async function restoreCoverageCredential(credentialId: number): Promise<any> {
+  const response = await request(`/api/coverage/credentials/${credentialId}/restore`)
+  if (!response.ok) throw new Error('凭据快照复原失败')
+  return await response.json()
+}
+
+/** 按真实缺口下发本站现场复测任务 */
+export async function issueResurveys(layerId: number): Promise<any> {
+  const response = await request(`/api/coverage/layers/${layerId}/resurveys`, { method: 'POST' })
+  return await response.json()
+}
+
+/** 底栖调查人员凭图层验收凭据领取复测任务 */
+export async function claimResurvey(
+  taskId: number,
+  surveyor: string,
+): Promise<ActionResult> {
+  const response = await request(`/api/coverage/resurveys/${taskId}/claim`, {
+    method: 'POST',
+    body: JSON.stringify({ surveyor }),
+  })
+  return await response.json()
+}
+
+/** 回填复测产生的本站底栖记录，关联原样详情页 */
+export async function completeResurvey(
+  taskId: number,
+  benthosId: number,
+): Promise<ActionResult> {
+  const response = await request(`/api/coverage/resurveys/${taskId}/complete`, {
+    method: 'POST',
+    body: JSON.stringify({ benthos_id: benthosId }),
+  })
+  return await response.json()
+}
+
+/** 邻层提交边界更正申请（核定前不生效） */
+export async function applyBoundaryCorrection(
+  payload: {
+    applicant_layer_id: number
+    affected_layer_id: number
+    disputed_depth: string
+    applicant: string
+    reason?: string
+  },
+): Promise<ActionResult> {
+  const response = await request('/api/coverage/boundary-corrections', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  return await response.json()
+}
+
+/** 复核员核定边界更正：通过才改划边界，驳回则维持原边界 */
+export async function reviewBoundaryCorrection(
+  correctionId: number,
+  payload: { approve: boolean; reviewer: string; opinion?: string },
+): Promise<ActionResult> {
+  const response = await request(`/api/coverage/boundary-corrections/${correctionId}/review`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  return await response.json()
+}
+
+/** 覆盖凭据 / 复测任务 / 边界更正清单 */
+export async function loadCoverageLedger(kind: 'credentials' | 'resurveys' | 'boundary-corrections'): Promise<any> {
+  const response = await request(`/api/coverage/${kind}`)
+  if (!response.ok) throw new Error('覆盖核验清单读取失败')
+  return await response.json()
+}
